@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResumeForge — Professional Resume Builder</title>
+    <meta name="description" content="Build stunning, ATS-friendly resumes with live preview and instant PDF export. Free, browser-based, no signup required.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Merriweather:wght@400;700&family=Roboto:wght@400;500;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ===== PIN LOCK MODAL ===== -->
+    <div id="pin-modal" class="modal-overlay hidden">
+        <div class="modal-card pin-modal-card">
+            <div class="modal-icon">🔐</div>
+            <h3 id="pin-modal-title">Set PIN to Protect Your Draft</h3>
+            <p id="pin-modal-desc">Choose a 4-digit PIN to lock your saved data</p>
+            <div class="pin-inputs" id="pin-inputs">
+                <input type="password" maxlength="1" class="pin-box" data-index="0" inputmode="numeric" autocomplete="off">
+                <input type="password" maxlength="1" class="pin-box" data-index="1" inputmode="numeric" autocomplete="off">
+                <input type="password" maxlength="1" class="pin-box" data-index="2" inputmode="numeric" autocomplete="off">
+                <input type="password" maxlength="1" class="pin-box" data-index="3" inputmode="numeric" autocomplete="off">
+            </div>
+            <p id="pin-error" class="pin-error hidden">Incorrect PIN. Try again.</p>
+            <div class="pin-actions">
+                <button id="pin-submit" class="btn btn-primary">Confirm</button>
+                <button id="pin-cancel" class="btn btn-ghost">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ATS CHECKER MODAL ===== -->
+    <div id="ats-modal" class="modal-overlay hidden">
+        <div class="modal-card ats-modal-card">
+            <div class="ats-header">
+                <h3>🎯 ATS Keyword Checker</h3>
+                <button id="ats-close" class="modal-close">&times;</button>
+            </div>
+            <p class="ats-desc">Paste a job description below to see how well your resume matches.</p>
+            <textarea id="ats-jd-input" placeholder="Paste the full job description here..." rows="6"></textarea>
+            <button id="ats-analyze" class="btn btn-primary btn-full">Analyze Match</button>
+            <div id="ats-results" class="ats-results hidden">
+                <div class="ats-score-ring">
+                    <svg viewBox="0 0 120 120">
+                        <circle cx="60" cy="60" r="52" class="ats-ring-bg"/>
+                        <circle cx="60" cy="60" r="52" class="ats-ring-fill" id="ats-ring-fill"/>
+                    </svg>
+                    <span class="ats-score-text" id="ats-score-text">0%</span>
+                </div>
+                <div class="ats-details">
+                    <div class="ats-found">
+                        <h4>✅ Keywords Found <span id="ats-found-count">(0)</span></h4>
+                        <div id="ats-found-tags" class="ats-tags"></div>
+                    </div>
+                    <div class="ats-missing">
+                        <h4>❌ Keywords Missing <span id="ats-missing-count">(0)</span></h4>
+                        <div id="ats-missing-tags" class="ats-tags"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== CONFETTI CANVAS ===== -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- ===== HEADER ===== -->
+    <header id="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">📄</span>
+                <h1>Resume<span>Forge</span></h1>
+            </div>
+        </div>
+        <div class="header-center">
+            <div class="template-selector">
+                <button class="tmpl-btn active" data-template="modern" title="Modern">
+                    <span class="tmpl-preview modern-p"></span>Modern
+                </button>
+                <button class="tmpl-btn" data-template="classic" title="Classic">
+                    <span class="tmpl-preview classic-p"></span>Classic
+                </button>
+                <button class="tmpl-btn" data-template="minimal" title="Minimal">
+                    <span class="tmpl-preview minimal-p"></span>Minimal
+                </button>
+                <button class="tmpl-btn" data-template="creative" title="Creative">
+                    <span class="tmpl-preview creative-p"></span>Creative
+                </button>
+            </div>
+        </div>
+        <div class="header-right">
+            <button id="btn-ats" class="btn btn-outline" title="ATS Keyword Checker">🎯 ATS Check</button>
+            <button id="btn-pin" class="btn btn-icon" title="PIN Lock">🔐</button>
+        </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main id="app-main">
+
+        <!-- ===== LEFT: FORM PANEL ===== -->
+        <section id="form-panel">
+            <!-- Step Progress -->
+            <div class="step-progress">
+                <div class="step-dot active" data-step="0"><span>1</span><small>Personal</small></div>
+                <div class="step-line"></div>
+                <div class="step-dot" data-step="1"><span>2</span><small>Education</small></div>
+                <div class="step-line"></div>
+                <div class="step-dot" data-step="2"><span>3</span><small>Skills</small></div>
+                <div class="step-line"></div>
+                <div class="step-dot" data-step="3"><span>4</span><small>Experience</small></div>
+                <div class="step-line"></div>
+                <div class="step-dot" data-step="4"><span>5</span><small>Projects</small></div>
+                <div class="step-line"></div>
+                <div class="step-dot" data-step="5"><span>6</span><small>Finalize</small></div>
+            </div>
+
+            <!-- Form Container -->
+            <div class="form-wrapper">
+
+                <!-- Step 0: Personal Info -->
+                <div class="form-step active" data-step="0">
+                    <h2 class="step-title">👤 Personal Information</h2>
+                    <div class="photo-upload-area">
+                        <div class="photo-preview" id="photo-preview">
+                            <span class="photo-placeholder">📷</span>
+                            <img id="photo-img" src="" alt="" class="hidden">
+                        </div>
+                        <div class="photo-controls">
+                            <label for="photo-input" class="btn btn-sm btn-outline">Upload Photo</label>
+                            <input type="file" id="photo-input" accept="image/*" hidden>
+                            <button id="photo-remove" class="btn btn-sm btn-ghost hidden">Remove</button>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="fullName">Full Name <span class="req">*</span></label>
+                            <input type="text" id="fullName" placeholder="John Doe" required>
+                            <span class="error-msg hidden"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="jobTitle">Job Title / Tagline</label>
+                            <input type="text" id="jobTitle" placeholder="Frontend Developer">
+                        </div>
+                        <div class="form-group">
+                            <label for="email">Email <span class="req">*</span></label>
+                            <input type="email" id="email" placeholder="john@example.com" required>
+                            <span class="error-msg hidden"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">Phone <span class="req">*</span></label>
+                            <input type="tel" id="phone" placeholder="+91 9876543210" required>
+                            <span class="error-msg hidden"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="location">Location</label>
+                            <input type="text" id="location" placeholder="Bangalore, Karnataka">
+                        </div>
+                        <div class="form-group">
+                            <label for="linkedin">LinkedIn</label>
+                            <input type="url" id="linkedin" placeholder="linkedin.com/in/johndoe">
+                        </div>
+                        <div class="form-group">
+                            <label for="github">GitHub</label>
+                            <input type="url" id="github" placeholder="github.com/johndoe">
+                        </div>
+                        <div class="form-group">
+                            <label for="portfolio">Portfolio / Website</label>
+                            <input type="url" id="portfolio" placeholder="johndoe.dev">
+                        </div>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="summary">Professional Summary <span class="char-count" id="summary-count">0/300</span></label>
+                        <textarea id="summary" rows="3" maxlength="300" placeholder="Passionate developer with experience in..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Step 1: Education -->
+                <div class="form-step" data-step="1">
+                    <h2 class="step-title">🎓 Education</h2>
+                    <div id="education-entries">
+                        <div class="entry-card" data-index="0">
+                            <div class="entry-header">
+                                <span class="entry-num">1</span>
+                                <button class="btn-remove hidden" data-section="education" data-index="0">&times;</button>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Degree <span class="req">*</span></label>
+                                    <input type="text" class="edu-degree" placeholder="B.E in AIML">
+                                </div>
+                                <div class="form-group">
+                                    <label>Institution <span class="req">*</span></label>
+                                    <input type="text" class="edu-institution" placeholder="XYZ College of Engineering">
+                                </div>
+                                <div class="form-group">
+                                    <label>Year</label>
+                                    <input type="text" class="edu-year" placeholder="2024 - 2028">
+                                </div>
+                                <div class="form-group">
+                                    <label>Grade / CGPA</label>
+                                    <input type="text" class="edu-grade" placeholder="8.5 CGPA">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-add" id="add-education">+ Add Education</button>
+                </div>
+
+                <!-- Step 2: Skills -->
+                <div class="form-step" data-step="2">
+                    <h2 class="step-title">💡 Skills</h2>
+                    <div id="skills-entries">
+                        <div class="entry-card skill-entry" data-index="0">
+                            <div class="skill-row">
+                                <input type="text" class="skill-name" placeholder="e.g. JavaScript">
+                                <select class="skill-level">
+                                    <option value="Beginner">Beginner</option>
+                                    <option value="Intermediate" selected>Intermediate</option>
+                                    <option value="Advanced">Advanced</option>
+                                    <option value="Expert">Expert</option>
+                                </select>
+                                <button class="btn-remove-inline hidden" data-section="skills" data-index="0">&times;</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-add" id="add-skill">+ Add Skill</button>
+                    <div class="skill-display-toggle">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="skill-tagcloud" checked>
+                            <span class="toggle-text">Display as Tag Cloud</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Step 3: Experience -->
+                <div class="form-step" data-step="3">
+                    <h2 class="step-title">💼 Work Experience</h2>
+                    <p class="step-hint">Optional — skip if you don't have work experience yet.</p>
+                    <div id="experience-entries">
+                        <div class="entry-card" data-index="0">
+                            <div class="entry-header">
+                                <span class="entry-num">1</span>
+                                <button class="btn-remove hidden" data-section="experience" data-index="0">&times;</button>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Job Title / Role</label>
+                                    <input type="text" class="exp-role" placeholder="Frontend Intern">
+                                </div>
+                                <div class="form-group">
+                                    <label>Company</label>
+                                    <input type="text" class="exp-company" placeholder="Tech Corp">
+                                </div>
+                                <div class="form-group">
+                                    <label>Duration</label>
+                                    <input type="text" class="exp-duration" placeholder="Jun 2025 - Aug 2025">
+                                </div>
+                            </div>
+                            <div class="form-group full-width">
+                                <label>Description</label>
+                                <textarea class="exp-desc" rows="2" placeholder="Briefly describe your responsibilities..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-add" id="add-experience">+ Add Experience</button>
+                </div>
+
+                <!-- Step 4: Projects & Certifications -->
+                <div class="form-step" data-step="4">
+                    <h2 class="step-title">🚀 Projects</h2>
+                    <div id="projects-entries">
+                        <div class="entry-card" data-index="0">
+                            <div class="entry-header">
+                                <span class="entry-num">1</span>
+                                <button class="btn-remove hidden" data-section="projects" data-index="0">&times;</button>
+                            </div>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Project Name</label>
+                                    <input type="text" class="proj-name" placeholder="ResumeForge">
+                                </div>
+                                <div class="form-group">
+                                    <label>Technologies</label>
+                                    <input type="text" class="proj-tech" placeholder="HTML, CSS, JavaScript">
+                                </div>
+                                <div class="form-group">
+                                    <label>Link</label>
+                                    <input type="url" class="proj-link" placeholder="github.com/user/project">
+                                </div>
+                            </div>
+                            <div class="form-group full-width">
+                                <label>Description</label>
+                                <textarea class="proj-desc" rows="2" placeholder="What does this project do?"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-add" id="add-project">+ Add Project</button>
+
+                    <h2 class="step-title" style="margin-top:28px;">📜 Certifications</h2>
+                    <div id="certifications-entries">
+                        <div class="entry-card" data-index="0">
+                            <div class="cert-row">
+                                <input type="text" class="cert-name" placeholder="Certification Name">
+                                <input type="text" class="cert-issuer" placeholder="Issuer (e.g. Google)">
+                                <input type="text" class="cert-year" placeholder="Year">
+                                <button class="btn-remove-inline hidden" data-section="certifications" data-index="0">&times;</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-add" id="add-certification">+ Add Certification</button>
+                </div>
+
+                <!-- Step 5: Finalize -->
+                <div class="form-step" data-step="5">
+                    <h2 class="step-title">🎨 Finalize & Download</h2>
+                    <div class="finalize-section">
+                        <h3>Accent Color</h3>
+                        <div class="color-picker-row">
+                            <button class="color-swatch active" data-color="#6366f1" style="background:#6366f1;"></button>
+                            <button class="color-swatch" data-color="#10b981" style="background:#10b981;"></button>
+                            <button class="color-swatch" data-color="#e94560" style="background:#e94560;"></button>
+                            <button class="color-swatch" data-color="#f97316" style="background:#f97316;"></button>
+                            <button class="color-swatch" data-color="#8b5cf6" style="background:#8b5cf6;"></button>
+                            <button class="color-swatch" data-color="#06b6d4" style="background:#06b6d4;"></button>
+                            <button class="color-swatch" data-color="#ec4899" style="background:#ec4899;"></button>
+                            <input type="color" id="custom-color" value="#6366f1" title="Custom color">
+                        </div>
+                    </div>
+
+                    <div class="finalize-section">
+                        <h3>QR Code</h3>
+                        <label class="toggle-label">
+                            <input type="checkbox" id="qr-toggle">
+                            <span class="toggle-text">Add QR Code to Resume (links to your portfolio)</span>
+                        </label>
+                    </div>
+
+                    <div class="finalize-section">
+                        <h3>Section Visibility</h3>
+                        <div class="visibility-toggles">
+                            <label class="toggle-label"><input type="checkbox" class="section-vis" data-section="summary" checked><span class="toggle-text">Summary</span></label>
+                            <label class="toggle-label"><input type="checkbox" class="section-vis" data-section="education" checked><span class="toggle-text">Education</span></label>
+                            <label class="toggle-label"><input type="checkbox" class="section-vis" data-section="skills" checked><span class="toggle-text">Skills</span></label>
+                            <label class="toggle-label"><input type="checkbox" class="section-vis" data-section="experience" checked><span class="toggle-text">Experience</span></label>
+                            <label class="toggle-label"><input type="checkbox" class="section-vis" data-section="projects" checked><span class="toggle-text">Projects</span></label>
+                            <label class="toggle-label"><input type="checkbox" class="section-vis" data-section="certifications" checked><span class="toggle-text">Certifications</span></label>
+                        </div>
+                    </div>
+
+                    <div class="download-actions">
+                        <button id="btn-download-pdf" class="btn btn-primary btn-lg">
+                            <span class="btn-icon-left">📄</span> Download PDF
+                        </button>
+                        <button id="btn-download-png" class="btn btn-outline btn-lg">
+                            <span class="btn-icon-left">🖼️</span> Download PNG
+                        </button>
+                        <button id="btn-print" class="btn btn-ghost btn-lg">
+                            <span class="btn-icon-left">🖨️</span> Print
+                        </button>
+                    </div>
+
+                    <div class="draft-actions">
+                        <button id="btn-autofill" class="btn btn-sm btn-ghost">✨ Fill Sample Data</button>
+                        <button id="btn-clear" class="btn btn-sm btn-ghost btn-danger">🗑️ Clear All Data</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="form-nav">
+                <button id="btn-prev" class="btn btn-outline" disabled>← Back</button>
+                <button id="btn-next" class="btn btn-primary">Next →</button>
+            </div>
+        </section>
+
+        <!-- ===== RIGHT: PREVIEW PANEL ===== -->
+        <section id="preview-panel">
+            <div class="preview-toolbar">
+                <span class="preview-label">Live Preview</span>
+                <div class="preview-zoom">
+                    <button id="zoom-out" class="btn-icon-sm">−</button>
+                    <span id="zoom-level">100%</span>
+                    <button id="zoom-in" class="btn-icon-sm">+</button>
+                </div>
+            </div>
+            <div class="preview-scroll" id="preview-scroll">
+                <div id="resume-preview" class="template-modern">
+                    <!-- Resume Header -->
+                    <div class="resume-header">
+                        <div class="resume-photo-wrap">
+                            <img id="resume-photo" src="" alt="" class="hidden">
+                        </div>
+                        <div class="resume-header-text">
+                            <h1 id="r-name" class="r-name">Your Name</h1>
+                            <p id="r-title" class="r-title">Your Title</p>
+                            <div class="r-contact">
+                                <span id="r-email" class="r-contact-item"><i>✉</i> email@example.com</span>
+                                <span id="r-phone" class="r-contact-item"><i>📱</i> +91 9876543210</span>
+                                <span id="r-location" class="r-contact-item"><i>📍</i> Location</span>
+                            </div>
+                            <div class="r-links">
+                                <span id="r-linkedin" class="r-link hidden"><i>🔗</i> LinkedIn</span>
+                                <span id="r-github" class="r-link hidden"><i>💻</i> GitHub</span>
+                                <span id="r-portfolio" class="r-link hidden"><i>🌐</i> Portfolio</span>
+                            </div>
+                        </div>
+                        <div id="r-qr" class="r-qr hidden"></div>
+                    </div>
+
+                    <!-- Resume Sections -->
+                    <div class="resume-body">
+                        <div id="r-summary-section" class="r-section">
+                            <h2 class="r-section-title">Summary</h2>
+                            <p id="r-summary" class="r-summary-text">A brief professional summary about yourself...</p>
+                        </div>
+
+                        <div id="r-education-section" class="r-section">
+                            <h2 class="r-section-title">Education</h2>
+                            <div id="r-education-list"></div>
+                        </div>
+
+                        <div id="r-skills-section" class="r-section">
+                            <h2 class="r-section-title">Skills</h2>
+                            <div id="r-skills-list" class="r-skills-tags"></div>
+                        </div>
+
+                        <div id="r-experience-section" class="r-section">
+                            <h2 class="r-section-title">Experience</h2>
+                            <div id="r-experience-list"></div>
+                        </div>
+
+                        <div id="r-projects-section" class="r-section">
+                            <h2 class="r-section-title">Projects</h2>
+                            <div id="r-projects-list"></div>
+                        </div>
+
+                        <div id="r-certifications-section" class="r-section">
+                            <h2 class="r-section-title">Certifications</h2>
+                            <div id="r-certifications-list"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- CDN Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
