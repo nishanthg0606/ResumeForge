@@ -11,6 +11,13 @@
 </head>
 <body>
 
+    <!-- ===== ANIMATED BACKGROUND ORBS ===== -->
+    <div class="bg-orbs">
+        <div class="bg-orb"></div>
+        <div class="bg-orb"></div>
+        <div class="bg-orb"></div>
+    </div>
+
     <!-- ===== PIN LOCK MODAL ===== -->
     <div id="pin-modal" class="modal-overlay hidden">
         <div class="modal-card pin-modal-card">
@@ -73,6 +80,10 @@
                 <span class="logo-icon">📄</span>
                 <h1>Resume<span>Forge</span></h1>
             </div>
+            <div class="autosave-indicator" id="autosave-indicator">
+                <span class="autosave-dot"></span>
+                <span>Saved</span>
+            </div>
         </div>
         <div class="header-center">
             <div class="template-selector">
@@ -88,10 +99,18 @@
                 <button class="tmpl-btn" data-template="creative" title="Creative">
                     <span class="tmpl-preview creative-p"></span>Creative
                 </button>
+                <button class="tmpl-btn" data-template="executive" title="Executive">
+                    <span class="tmpl-preview" style="border-left:3px solid #1e293b;background:#f8fafc"></span>Executive
+                </button>
+                <button class="tmpl-btn" data-template="tech" title="Tech">
+                    <span class="tmpl-preview" style="background:#0f172a;border-bottom:2px solid #10b981"></span>Tech
+                </button>
             </div>
         </div>
         <div class="header-right">
             <button id="btn-ats" class="btn btn-outline" title="ATS Keyword Checker">🎯 ATS Check</button>
+            <button id="btn-shortcuts" class="btn btn-icon" title="Keyboard Shortcuts">⌨️</button>
+            <button id="btn-theme" class="theme-toggle" title="Toggle Theme">🌙</button>
             <button id="btn-pin" class="btn btn-icon" title="PIN Lock">🔐</button>
         </div>
     </header>
@@ -101,6 +120,21 @@
 
         <!-- ===== LEFT: FORM PANEL ===== -->
         <section id="form-panel">
+            <!-- Resume Strength Meter -->
+            <div class="strength-meter" id="strength-meter">
+                <div class="strength-ring">
+                    <svg viewBox="0 0 44 44">
+                        <circle cx="22" cy="22" r="20" class="strength-ring-bg"/>
+                        <circle cx="22" cy="22" r="20" class="strength-ring-fill" id="strength-fill"/>
+                    </svg>
+                    <span class="strength-pct" id="strength-pct">0%</span>
+                </div>
+                <div class="strength-info">
+                    <div class="strength-label" id="strength-label">Resume Strength</div>
+                    <div class="strength-hint" id="strength-hint">Start filling in your details</div>
+                </div>
+            </div>
+
             <!-- Step Progress -->
             <div class="step-progress">
                 <div class="step-dot active" data-step="0"><span>1</span><small>Personal</small></div>
@@ -170,9 +204,18 @@
                             <input type="url" id="portfolio" placeholder="johndoe.dev">
                         </div>
                     </div>
-                    <div class="form-group full-width">
-                        <label for="summary">Professional Summary <span class="char-count" id="summary-count">0/300</span></label>
+                    <div class="form-group full-width" style="position:relative">
+                        <label for="summary">Professional Summary <span class="char-count" id="summary-count">0/300</span>
+                            <button class="ai-tip-btn" id="ai-tip-summary" type="button">💡 AI Tip</button>
+                        </label>
                         <textarea id="summary" rows="3" maxlength="300" placeholder="Passionate developer with experience in..."></textarea>
+                        <div class="ai-tip-popup hidden" id="ai-tip-summary-popup">
+                            <strong>✨ Writing Tips:</strong><br>
+                            • Start with your years of experience or student status<br>
+                            • Mention 2-3 key skills or technologies<br>
+                            • Include a quantifiable achievement if possible<br>
+                            • Keep it under 3 sentences — recruiters skim!
+                        </div>
                     </div>
                 </div>
 
@@ -338,6 +381,24 @@
                     </div>
 
                     <div class="finalize-section">
+                        <h3>📊 Resume Analytics</h3>
+                        <div class="analytics-grid">
+                            <div class="analytics-card">
+                                <div class="analytics-value" id="analytics-words">0</div>
+                                <div class="analytics-label">Words</div>
+                            </div>
+                            <div class="analytics-card">
+                                <div class="analytics-value" id="analytics-chars">0</div>
+                                <div class="analytics-label">Characters</div>
+                            </div>
+                            <div class="analytics-card">
+                                <div class="analytics-value" id="analytics-time">0s</div>
+                                <div class="analytics-label">Read Time</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="finalize-section">
                         <h3>Section Visibility</h3>
                         <div class="visibility-toggles">
                             <label class="toggle-label"><input type="checkbox" class="section-vis" data-section="summary" checked><span class="toggle-text">Summary</span></label>
@@ -364,6 +425,17 @@
                     <div class="draft-actions">
                         <button id="btn-autofill" class="btn btn-sm btn-ghost">✨ Fill Sample Data</button>
                         <button id="btn-clear" class="btn btn-sm btn-ghost btn-danger">🗑️ Clear All Data</button>
+                    </div>
+
+                    <!-- Keyboard Shortcuts Hint -->
+                    <div id="shortcuts-panel" class="shortcuts-hint hidden">
+                        <h4>⌨️ Keyboard Shortcuts</h4>
+                        <div class="shortcut-row"><span>Save Draft</span><div class="shortcut-keys"><span class="kbd-badge">Ctrl</span><span class="kbd-badge">S</span></div></div>
+                        <div class="shortcut-row"><span>Download PDF</span><div class="shortcut-keys"><span class="kbd-badge">Ctrl</span><span class="kbd-badge">D</span></div></div>
+                        <div class="shortcut-row"><span>Print</span><div class="shortcut-keys"><span class="kbd-badge">Ctrl</span><span class="kbd-badge">P</span></div></div>
+                        <div class="shortcut-row"><span>Next Step</span><div class="shortcut-keys"><span class="kbd-badge">Ctrl</span><span class="kbd-badge">→</span></div></div>
+                        <div class="shortcut-row"><span>Prev Step</span><div class="shortcut-keys"><span class="kbd-badge">Ctrl</span><span class="kbd-badge">←</span></div></div>
+                        <div class="shortcut-row"><span>Toggle Theme</span><div class="shortcut-keys"><span class="kbd-badge">Ctrl</span><span class="kbd-badge">T</span></div></div>
                     </div>
                 </div>
             </div>
@@ -410,34 +482,34 @@
                     </div>
 
                     <!-- Resume Sections -->
-                    <div class="resume-body">
-                        <div id="r-summary-section" class="r-section">
-                            <h2 class="r-section-title">Summary</h2>
+                    <div class="resume-body" id="resume-body">
+                        <div id="r-summary-section" class="r-section" draggable="true" data-section-id="summary">
+                            <div class="r-section-header"><span class="drag-handle" title="Drag to reorder">⠿</span><h2 class="r-section-title">Summary</h2></div>
                             <p id="r-summary" class="r-summary-text">A brief professional summary about yourself...</p>
                         </div>
 
-                        <div id="r-education-section" class="r-section">
-                            <h2 class="r-section-title">Education</h2>
+                        <div id="r-education-section" class="r-section" draggable="true" data-section-id="education">
+                            <div class="r-section-header"><span class="drag-handle" title="Drag to reorder">⠿</span><h2 class="r-section-title">Education</h2></div>
                             <div id="r-education-list"></div>
                         </div>
 
-                        <div id="r-skills-section" class="r-section">
-                            <h2 class="r-section-title">Skills</h2>
+                        <div id="r-skills-section" class="r-section" draggable="true" data-section-id="skills">
+                            <div class="r-section-header"><span class="drag-handle" title="Drag to reorder">⠿</span><h2 class="r-section-title">Skills</h2></div>
                             <div id="r-skills-list" class="r-skills-tags"></div>
                         </div>
 
-                        <div id="r-experience-section" class="r-section">
-                            <h2 class="r-section-title">Experience</h2>
+                        <div id="r-experience-section" class="r-section" draggable="true" data-section-id="experience">
+                            <div class="r-section-header"><span class="drag-handle" title="Drag to reorder">⠿</span><h2 class="r-section-title">Experience</h2></div>
                             <div id="r-experience-list"></div>
                         </div>
 
-                        <div id="r-projects-section" class="r-section">
-                            <h2 class="r-section-title">Projects</h2>
+                        <div id="r-projects-section" class="r-section" draggable="true" data-section-id="projects">
+                            <div class="r-section-header"><span class="drag-handle" title="Drag to reorder">⠿</span><h2 class="r-section-title">Projects</h2></div>
                             <div id="r-projects-list"></div>
                         </div>
 
-                        <div id="r-certifications-section" class="r-section">
-                            <h2 class="r-section-title">Certifications</h2>
+                        <div id="r-certifications-section" class="r-section" draggable="true" data-section-id="certifications">
+                            <div class="r-section-header"><span class="drag-handle" title="Drag to reorder">⠿</span><h2 class="r-section-title">Certifications</h2></div>
                             <div id="r-certifications-list"></div>
                         </div>
                     </div>

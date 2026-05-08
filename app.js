@@ -36,8 +36,16 @@ document.addEventListener('DOMContentLoaded', () => {
     initQRToggle();
     initDownloadButtons();
     initSampleData();
+    initThemeToggle();
+    initStrengthMeter();
+    initKeyboardShortcuts();
+    initAITips();
+    initDragAndDrop();
+    initShortcutsPanel();
     loadDraft();
     updatePreview();
+    updateStrengthMeter();
+    updateAnalytics();
 });
 
 // ============================
@@ -320,7 +328,12 @@ function initFormListeners() {
 
 function debounceSave() {
     clearTimeout(saveTimeout);
-    saveTimeout = setTimeout(saveDraft, 500);
+    saveTimeout = setTimeout(() => {
+        saveDraft();
+        showAutoSaveIndicator();
+        updateStrengthMeter();
+        updateAnalytics();
+    }, 500);
 }
 
 // ============================
@@ -1447,4 +1460,256 @@ function showToast(message, type = 'success') {
         toast.style.animation = 'toastOut 0.3s ease forwards';
         setTimeout(() => toast.remove(), 300);
     }, 2500);
+}
+
+// ============================
+// DARK / LIGHT THEME TOGGLE
+// ============================
+function initThemeToggle() {
+    const btn = $('#btn-theme');
+    const savedTheme = localStorage.getItem('rf_theme');
+    if (savedTheme === 'light') {
+        document.body.classList.add('light-mode');
+        btn.textContent = '☀️';
+    }
+    btn.addEventListener('click', toggleTheme);
+}
+
+function toggleTheme() {
+    const btn = $('#btn-theme');
+    document.body.classList.toggle('light-mode');
+    const isLight = document.body.classList.contains('light-mode');
+    btn.textContent = isLight ? '☀️' : '🌙';
+    localStorage.setItem('rf_theme', isLight ? 'light' : 'dark');
+    showToast(isLight ? 'Light mode activated ☀️' : 'Dark mode activated 🌙');
+}
+
+// ============================
+// RESUME STRENGTH METER
+// ============================
+function initStrengthMeter() {
+    // Updates are triggered by debounceSave
+}
+
+function updateStrengthMeter() {
+    let score = 0;
+    let maxScore = 0;
+    const checks = [
+        { val: $('#fullName')?.value, weight: 15, label: 'Name' },
+        { val: $('#email')?.value, weight: 10, label: 'Email' },
+        { val: $('#phone')?.value, weight: 10, label: 'Phone' },
+        { val: $('#jobTitle')?.value, weight: 8, label: 'Job Title' },
+        { val: $('#location')?.value, weight: 5, label: 'Location' },
+        { val: $('#summary')?.value, weight: 12, label: 'Summary' },
+        { val: $('#linkedin')?.value || $('#github')?.value, weight: 5, label: 'Links' },
+    ];
+
+    checks.forEach(c => {
+        maxScore += c.weight;
+        if (c.val && c.val.trim().length > 0) score += c.weight;
+    });
+
+    // Education
+    const eduCount = $$('.edu-degree').length;
+    const eduFilled = Array.from($$('.edu-degree')).filter(e => e.value.trim()).length;
+    maxScore += 15;
+    if (eduFilled > 0) score += 15;
+
+    // Skills
+    const skillFilled = Array.from($$('.skill-name')).filter(e => e.value.trim()).length;
+    maxScore += 10;
+    if (skillFilled >= 3) score += 10;
+    else if (skillFilled > 0) score += 5;
+
+    // Experience or Projects
+    const expFilled = Array.from($$('.exp-role')).filter(e => e.value.trim()).length;
+    const projFilled = Array.from($$('.proj-name')).filter(e => e.value.trim()).length;
+    maxScore += 10;
+    if (expFilled > 0 || projFilled > 0) score += 10;
+
+    const pct = maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+    const circumference = 2 * Math.PI * 20;
+    const offset = circumference - (pct / 100) * circumference;
+
+    const fill = $('#strength-fill');
+    const pctEl = $('#strength-pct');
+    const label = $('#strength-label');
+    const hint = $('#strength-hint');
+
+    if (fill) fill.style.strokeDashoffset = offset;
+    if (pctEl) pctEl.textContent = `${pct}%`;
+
+    // Color based on score
+    let color = '#fb7185';
+    let labelText = 'Needs Work';
+    let hintText = 'Fill in required fields to improve';
+
+    if (pct >= 80) { color = '#34d399'; labelText = 'Excellent!'; hintText = 'Your resume looks great!'; }
+    else if (pct >= 60) { color = '#10b981'; labelText = 'Good'; hintText = 'Add more details for a stronger resume'; }
+    else if (pct >= 40) { color = '#fbbf24'; labelText = 'Getting There'; hintText = 'Add skills and experience sections'; }
+    else if (pct >= 20) { color = '#f97316'; labelText = 'Basic'; hintText = 'Fill in education and summary'; }
+
+    if (fill) fill.style.stroke = color;
+    if (label) label.textContent = labelText;
+    if (hint) hint.textContent = hintText;
+}
+
+// ============================
+// KEYBOARD SHORTCUTS
+// ============================
+function initKeyboardShortcuts() {
+    document.addEventListener('keydown', (e) => {
+        if (!e.ctrlKey && !e.metaKey) return;
+
+        switch(e.key.toLowerCase()) {
+            case 's':
+                e.preventDefault();
+                saveDraft();
+                showAutoSaveIndicator();
+                showToast('Draft saved! 💾');
+                break;
+            case 'd':
+                e.preventDefault();
+                downloadPDF();
+                break;
+            case 'arrowright':
+                e.preventDefault();
+                if (currentStep < totalSteps - 1 && validateStep(currentStep)) {
+                    animateStep('next');
+                }
+                break;
+            case 'arrowleft':
+                e.preventDefault();
+                if (currentStep > 0) animateStep('prev');
+                break;
+            case 't':
+                e.preventDefault();
+                toggleTheme();
+                break;
+        }
+    });
+}
+
+// ============================
+// SHORTCUTS PANEL TOGGLE
+// ============================
+function initShortcutsPanel() {
+    const btn = $('#btn-shortcuts');
+    const panel = $('#shortcuts-panel');
+    if (btn && panel) {
+        btn.addEventListener('click', () => {
+            panel.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            if (!panel.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+                panel.classList.add('hidden');
+            }
+        });
+    }
+}
+
+// ============================
+// AI WRITING TIPS
+// ============================
+function initAITips() {
+    const tipBtn = $('#ai-tip-summary');
+    const tipPopup = $('#ai-tip-summary-popup');
+    if (tipBtn && tipPopup) {
+        tipBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            tipPopup.classList.toggle('hidden');
+        });
+        document.addEventListener('click', (e) => {
+            if (!tipPopup.contains(e.target) && e.target !== tipBtn) {
+                tipPopup.classList.add('hidden');
+            }
+        });
+    }
+}
+
+// ============================
+// WORD COUNT ANALYTICS
+// ============================
+function updateAnalytics() {
+    const text = getResumeTextContent();
+    const words = text.trim().split(/\s+/).filter(w => w.length > 0).length;
+    const chars = text.replace(/\s/g, '').length;
+    const readTimeSec = Math.max(1, Math.round((words / 200) * 60));
+
+    const wordsEl = $('#analytics-words');
+    const charsEl = $('#analytics-chars');
+    const timeEl = $('#analytics-time');
+
+    if (wordsEl) wordsEl.textContent = words;
+    if (charsEl) charsEl.textContent = chars;
+    if (timeEl) {
+        if (readTimeSec >= 60) {
+            timeEl.textContent = `${Math.floor(readTimeSec/60)}m ${readTimeSec%60}s`;
+        } else {
+            timeEl.textContent = `${readTimeSec}s`;
+        }
+    }
+}
+
+// ============================
+// AUTO-SAVE INDICATOR
+// ============================
+function showAutoSaveIndicator() {
+    const indicator = $('#autosave-indicator');
+    if (indicator) {
+        indicator.classList.add('visible');
+        setTimeout(() => indicator.classList.remove('visible'), 2000);
+    }
+}
+
+// ============================
+// DRAG & DROP SECTION REORDER
+// ============================
+function initDragAndDrop() {
+    const body = $('#resume-body');
+    if (!body) return;
+
+    let draggedEl = null;
+
+    body.addEventListener('dragstart', (e) => {
+        const section = e.target.closest('.r-section');
+        if (!section) return;
+        draggedEl = section;
+        section.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', section.dataset.sectionId);
+    });
+
+    body.addEventListener('dragend', (e) => {
+        const section = e.target.closest('.r-section');
+        if (section) section.classList.remove('dragging');
+        $$('.r-section.drag-over').forEach(s => s.classList.remove('drag-over'));
+        draggedEl = null;
+    });
+
+    body.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const target = e.target.closest('.r-section');
+        if (target && target !== draggedEl) {
+            $$('.r-section.drag-over').forEach(s => s.classList.remove('drag-over'));
+            target.classList.add('drag-over');
+        }
+    });
+
+    body.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const target = e.target.closest('.r-section');
+        if (target && draggedEl && target !== draggedEl) {
+            const rect = target.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            if (e.clientY < midY) {
+                body.insertBefore(draggedEl, target);
+            } else {
+                body.insertBefore(draggedEl, target.nextSibling);
+            }
+        }
+        $$('.r-section.drag-over').forEach(s => s.classList.remove('drag-over'));
+    });
 }
